@@ -20,15 +20,10 @@ export default function Footer() {
       <div className="footer-inner newhub-footer-inner">
         <section className="newhub-footer-brand">
           <Link to="/" className="newhub-footer-logo" aria-label="NewHub home">
-            <span className="newhub-logo-icon" aria-hidden="true">
-              <svg viewBox="0 0 40 40" fill="none">
-                <rect x="1" y="1" width="38" height="38" rx="12" fill="currentColor" fillOpacity=".13" stroke="currentColor" strokeOpacity=".5"/>
-                <path d="M9 27V13h4l9 9V13h4v14h-4l-9-9v9H9Z" fill="currentColor"/>
-                <path d="m27 9 5 0 0 5" stroke="#f43f5e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="m32 9-8 8" stroke="#f43f5e" strokeWidth="2.5" strokeLinecap="round"/>
-              </svg>
+            <span className="newhub-logo-icon">
+              <img src={`${import.meta.env.BASE_URL}logo.webp`} alt="NewsTrends globe logo" />
             </span>
-            <span className="newhub-logo-word"><span>New</span><b>Hub</b></span>
+            <span className="newhub-logo-word"><span>News</span><b>Trends</b></span>
           </Link>
           <p>Your ultimate destination for the latest news, stories, and updates. Explore, stay informed, and be part of our growing community.</p>
           <span className="newhub-brand-underline" aria-hidden="true" />
