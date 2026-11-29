@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 
-const emptyArticle = { title: '', excerpt: '', content: '', image_url: '', category_id: '', status: 'draft', is_featured: false }
+const emptyArticle = { title: '', excerpt: '', content: '', image_url: '', image_urls: [], category_id: '', status: 'draft', is_featured: false }
 
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
@@ -59,6 +59,7 @@ export default function Admin() {
       excerpt: data.excerpt || '',
       content: data.content || '',
       image_url: data.image_url || '',
+      image_urls: Array.isArray(data.image_urls) && data.image_urls.length ? data.image_urls : (data.image_url ? [data.image_url] : []),
       category_id: data.category_id || '',
       status: data.status || 'draft',
       is_featured: Boolean(data.is_featured),
@@ -72,17 +73,16 @@ export default function Admin() {
     setForm(emptyArticle)
   }
 
-  const uploadCoverImage = async (event) => {
-    const file = event.target.files?.[0]
-    if (!file) return
+  const uploadArticleImages = async (event) => {
+    const files = Array.from(event.target.files || [])
+    if (!files.length) return
 
-    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
-      setError('Please choose a JPG, PNG, WEBP, or GIF image.')
-      event.target.value = ''
-      return
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Image must be smaller than 5 MB.')
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+    const invalidFile = files.find((file) => !allowedTypes.includes(file.type) || file.size > 5 * 1024 * 1024)
+    if (invalidFile) {
+      setError(!allowedTypes.includes(invalidFile.type)
+        ? 'Use JPG, PNG, WEBP, or GIF images only.'
+        : `${invalidFile.name} is larger than 5 MB.`)
       event.target.value = ''
       return
     }
@@ -91,24 +91,38 @@ export default function Admin() {
     setError('')
     setMessage('')
     try {
-      const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
-      const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, '-')
-      const filePath = `${user.id}/${crypto.randomUUID()}-${safeName || `cover.${extension}`}`
-      const { error: uploadError } = await supabase.storage
-        .from('article-images')
-        .upload(filePath, file, { contentType: file.type, cacheControl: '3600', upsert: false })
+      const uploadedUrls = []
+      for (const file of files) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, '-') || 'article-image'
+        const filePath = `${user.id}/${crypto.randomUUID()}-${safeName}`
+        const { error: uploadError } = await supabase.storage
+          .from('article-images')
+          .upload(filePath, file, { contentType: file.type, cacheControl: '3600', upsert: false })
+        if (uploadError) throw uploadError
+        const { data } = supabase.storage.from('article-images').getPublicUrl(filePath)
+        uploadedUrls.push(data.publicUrl)
+      }
 
-      if (uploadError) throw uploadError
-
-      const { data } = supabase.storage.from('article-images').getPublicUrl(filePath)
-      setForm((current) => ({ ...current, image_url: data.publicUrl }))
-      setMessage('Cover image uploaded. Save the article to keep it.')
+      setForm((current) => ({
+        ...current,
+        image_url: current.image_url || uploadedUrls[0],
+        image_urls: [...(current.image_urls || []), ...uploadedUrls],
+      }))
+      setMessage(`${uploadedUrls.length} image${uploadedUrls.length === 1 ? '' : 's'} uploaded. Save the article to keep the changes.`)
     } catch (uploadError) {
-      setError(uploadError.message || 'Could not upload the image. Check the Storage bucket and upload permissions.')
+      setError(uploadError.message || 'Could not upload the images. Check Storage upload permissions.')
     } finally {
       setUploadingImage(false)
       event.target.value = ''
     }
+  }
+
+  const removeArticleImage = (url) => {
+    setForm((current) => ({
+      ...current,
+      image_url: current.image_url === url ? (current.image_urls || []).find((item) => item !== url) || '' : current.image_url,
+      image_urls: (current.image_urls || []).filter((item) => item !== url),
+    }))
   }
 
   const saveArticle = async (event) => {
@@ -123,6 +137,7 @@ export default function Admin() {
       excerpt: form.excerpt.trim(),
       content: form.content.trim(),
       image_url: form.image_url.trim(),
+      image_urls: [...new Set([...(form.image_urls || []), form.image_url.trim()].filter(Boolean))],
       category_id: form.category_id || null,
       status: form.status,
       is_featured: form.is_featured,
@@ -236,15 +251,18 @@ export default function Admin() {
               <label>Short summary<textarea required rows="3" value={form.excerpt} onChange={(e) => setForm({ ...form, excerpt: e.target.value })} placeholder="A short introduction for the news card" /></label>
               <label>Article content<textarea required rows="9" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder="Write the full story here" /></label>
               <label className="admin-image-upload">
-                Upload cover image from your computer
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={uploadCoverImage} disabled={uploadingImage} />
-                <small>{uploadingImage ? 'Uploading image…' : 'Choose a photo (JPG, PNG, WEBP) up to 5 MB.'}</small>
+                Upload article images from your computer
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={uploadArticleImages} disabled={uploadingImage} />
+                <small>{uploadingImage ? 'Uploading images…' : 'Select two or more images at once, or add more later. JPG, PNG, WEBP or GIF, up to 5 MB each.'}</small>
               </label>
-              {form.image_url && <div className="admin-image-preview">
-                <img src={form.image_url} alt="Article cover preview" />
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setForm({ ...form, image_url: '' })}>Remove image</button>
+              {(form.image_urls || []).length > 0 && <div className="admin-image-gallery">
+                {(form.image_urls || []).map((url, index) => <div className="admin-image-preview" key={url}>
+                  <img src={url} alt={`Article image ${index + 1}`} />
+                  <span>{index === 0 ? 'Image 1' : `Image ${index + 1}`}</span>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeArticleImage(url)}>Remove</button>
+                </div>)}
               </div>}
-              <label>Or paste a cover image URL<input type="url" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="https://..." /></label>
+              <label>Or paste the main image URL<input type="url" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="https://..." /></label>
               <div className="admin-form-row">
                 <label>Category<select value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })}><option value="">Choose category</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
                 <label>Publish status<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
