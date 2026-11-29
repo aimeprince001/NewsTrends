@@ -19,6 +19,7 @@ export default function Admin() {
   const [categoryName, setCategoryName] = useState('')
   const [categorySlug, setCategorySlug] = useState('')
   const [busy, setBusy] = useState(false)
+  const [initialLoading, setInitialLoading] = useState(true)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -37,6 +38,7 @@ export default function Admin() {
     if (categoryRes.data) setCategories(categoryRes.data)
     if (commentRes.data) setComments(commentRes.data)
     if (userRes.data) setUsers(userRes.data)
+    setInitialLoading(false)
   }
 
   useEffect(() => { loadData() }, [])
@@ -207,6 +209,8 @@ export default function Admin() {
       await loadData()
     }
   }
+
+  if (initialLoading) return <div className="page admin-page" aria-label="Loading dashboard" aria-busy="true"><div className="skeleton-dashboard"><div className="skeleton-dashboard-heading"><span className="skeleton-block" /><span className="skeleton-block" /></div><div className="skeleton-dashboard-stats">{Array.from({ length: 4 }, (_, i) => <span className="skeleton-block" key={i} />)}</div><div className="skeleton-dashboard-panel"><span className="skeleton-block" /><span className="skeleton-block" /><span className="skeleton-block" /></div></div></div>
 
   return (
     <div className="page admin-page">
