@@ -55,8 +55,13 @@ export default function Hero() {
           <div
             key={s.id}
             className={`hero-slide ${i === index ? 'is-active' : ''}`}
-            style={{ backgroundImage: `url(${s.image})` }}
           >
+            {s.image ? (
+              <img className="hero-image" src={s.image} alt="" aria-hidden="true"
+                loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
+            ) : (
+              <div className="hero-image hero-image-fallback" aria-hidden="true" />
+            )}
             <div className="hero-overlay" />
             <div className="hero-content">
               <span className="hero-badge">{categoryLabel(s.category, lang)}</span>
