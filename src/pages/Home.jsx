@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Hero from '../components/Hero'
 import NewsCard from '../components/NewsCard'
+import { NewsGridSkeleton } from '../components/Skeleton'
 import { useNewsArticles } from '../data/useNewsArticles'
 import { useLang } from '../context/LanguageContext'
 
@@ -15,7 +16,7 @@ export default function Home() {
     { id: 'Most Read', label: t('filterMostRead') },
   ]
 
-  const { articles: all } = useNewsArticles(lang)
+  const { articles: all, loading } = useNewsArticles(lang)
   const trending = all.filter((a) => a.trending).slice(0, 6)
 
   const list = useMemo(() => {
@@ -63,11 +64,11 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="news-grid">
+        {loading ? <NewsGridSkeleton count={6} /> : <div className="news-grid">
           {list.map((a) => (
             <NewsCard key={a.id} article={a} />
           ))}
-        </div>
+        </div>}
       </section>
     </div>
   )
