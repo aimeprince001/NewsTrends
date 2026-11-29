@@ -72,7 +72,7 @@ export default function Footer() {
 
 
       <div className="newhub-footer-bottom">
-        <p>Copyright © 2026 NewHub. All Rights Reserved.</p>
+        <p>Copyright © 2026 NewsTrends. All Rights Reserved. <span className="newhub-footer-credit">Made and designed by: <strong>Cyuzuzo Aime Prince</strong></span></p>
       </div>
     </footer>
   )
