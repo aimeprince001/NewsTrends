@@ -15,6 +15,7 @@ export default function Admin() {
   const [users, setUsers] = useState([])
   const [form, setForm] = useState(emptyArticle)
   const [editingId, setEditingId] = useState(null)
+  const [originalPublishedAt, setOriginalPublishedAt] = useState(null)
   const [categoryName, setCategoryName] = useState('')
   const [categorySlug, setCategorySlug] = useState('')
   const [busy, setBusy] = useState(false)
@@ -52,6 +53,7 @@ export default function Admin() {
     const { data, error: loadError } = await supabase.from('news_articles').select('*').eq('id', article.id).single()
     if (loadError) return setError(loadError.message)
     setEditingId(data.id)
+    setOriginalPublishedAt(data.published_at || null)
     setForm({
       title: data.title || '',
       excerpt: data.excerpt || '',
@@ -66,6 +68,7 @@ export default function Admin() {
 
   const resetForm = () => {
     setEditingId(null)
+    setOriginalPublishedAt(null)
     setForm(emptyArticle)
   }
 
@@ -123,12 +126,15 @@ export default function Admin() {
       category_id: form.category_id || null,
       status: form.status,
       is_featured: form.is_featured,
-      author_id: user.id,
-      published_at: form.status === 'published' ? now : null,
+      published_at: form.status === 'published'
+        ? (editingId ? (originalPublishedAt || now) : now)
+        : null,
       updated_at: now,
     }
-    if (editingId) payload.id = editingId
-    const { error: saveError } = await supabase.from('news_articles').upsert(payload)
+    const saveResult = editingId
+      ? await supabase.from('news_articles').update(payload).eq('id', editingId)
+      : await supabase.from('news_articles').insert({ ...payload, author_id: user.id })
+    const saveError = saveResult.error
     if (saveError) setError(saveError.message)
     else {
       setMessage(editingId ? 'Article updated.' : 'Article saved.')
