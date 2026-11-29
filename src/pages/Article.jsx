@@ -6,6 +6,7 @@ import { useBookmarks } from '../context/BookmarksContext'
 import { useHistory } from '../context/HistoryContext'
 import { useLang } from '../context/LanguageContext'
 import NewsCard from '../components/NewsCard'
+import { ArticleSkeleton } from '../components/Skeleton'
 
 const getYouTubeEmbedUrl = (value) => {
   if (!value) return ''
@@ -26,7 +27,7 @@ const getYouTubeEmbedUrl = (value) => {
 export default function Article() {
   const { id } = useParams()
   const { lang, t } = useLang()
-  const { articles } = useNewsArticles(lang)
+  const { articles, loading } = useNewsArticles(lang)
   const article = articles.find((a) => String(a.id) === String(id))
   const { has, toggle } = useBookmarks()
   const { record } = useHistory()
@@ -34,6 +35,8 @@ export default function Article() {
   useEffect(() => {
     if (id) record(id)
   }, [id])
+
+  if (loading) return <div className="page article-page"><ArticleSkeleton /></div>
 
   if (!article) {
     return (
