@@ -13,7 +13,7 @@ export function useNewsArticles(lang = 'en') {
     const load = async () => {
       const { data, error } = await supabase
         .from('news_articles')
-        .select('id,title,slug,excerpt,content,image_url,image_urls,status,is_featured,created_at,published_at,news_categories(name,slug)')
+        .select('id,title,slug,excerpt,content,image_url,image_urls,youtube_url,status,is_featured,created_at,published_at,news_categories(name,slug)')
         .eq('status', 'published')
         .order('published_at', { ascending: false, nullsFirst: false })
       if (error) {
@@ -30,6 +30,7 @@ export function useNewsArticles(lang = 'en') {
           readMins: readTime(row.content),
           image: row.image_url || row.image_urls?.[0] || '',
           images: [...new Set([...(row.image_urls || []), row.image_url].filter(Boolean))],
+          youtubeUrl: row.youtube_url || '',
           featured: Boolean(row.is_featured),
           trending: false,
           time: row.published_at ? new Date(row.published_at).toLocaleDateString() : new Date(row.created_at).toLocaleDateString(),
