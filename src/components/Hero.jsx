@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom'
 import { categoryLabel } from '../data/newsData'
 import { useNewsArticles } from '../data/useNewsArticles'
 import { useLang } from '../context/LanguageContext'
+import { SkeletonBlock } from './Skeleton'
 
 export default function Hero() {
   const { lang, t } = useLang()
-  const { articles } = useNewsArticles(lang)
+  const { articles, loading } = useNewsArticles(lang)
   const slides = articles.filter((a) => a.featured).slice(0, 4)
   const [index, setIndex] = useState(0)
   const [cursor, setCursor] = useState({ x: 0, y: 0, active: false })
@@ -34,6 +35,8 @@ export default function Hero() {
 
   const go = (dir) =>
     setIndex((i) => (i + dir + slides.length) % slides.length)
+
+  if (loading) return <section className="hero hero-skeleton" aria-label="Loading featured stories" aria-busy="true"><div className="hero-skeleton-content"><SkeletonBlock className="skeleton-line skeleton-short" /><SkeletonBlock className="skeleton-line hero-skeleton-title" /><SkeletonBlock className="skeleton-line hero-skeleton-title" /><SkeletonBlock className="skeleton-line skeleton-medium" /><SkeletonBlock className="hero-skeleton-button" /></div></section>
 
   return (
     <section
