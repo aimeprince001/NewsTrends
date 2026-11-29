@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { articles as demoArticles, localizeList } from './newsData'
+import { localizeList } from './newsData'
 
 const readTime = (content = '') => Math.max(1, Math.ceil(content.trim().split(/\s+/).filter(Boolean).length / 220))
 
@@ -45,5 +45,5 @@ export function useNewsArticles(lang = 'en') {
     return () => { active = false }
   }, [])
 
-  return { articles: localizeList([...databaseArticles, ...demoArticles], lang), loading }
+  return { articles: localizeList(databaseArticles, lang), loading }
 }
