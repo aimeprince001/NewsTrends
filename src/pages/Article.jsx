@@ -83,15 +83,41 @@ export default function Article() {
           </div>
         </header>
 
-        {(article.images?.length ? article.images : [article.image]).filter(Boolean).map((imageUrl, index) => (
-          <img className={index === 0 ? 'article-cover' : 'article-inline-image'} src={imageUrl} alt={`${article.title} — image ${index + 1}`} key={imageUrl} />
-        ))}
-
-        <div className="article-body">
-          {article.body.split('\n\n').map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-        </div>
+        {(() => {
+          const storyImages = [...new Set((article.images?.length ? article.images : [article.image]).filter(Boolean))]
+          const paragraphs = (article.body || '').split('\n\n').map((p) => p.trim()).filter(Boolean)
+          const inlineImages = storyImages.slice(1)
+          return (
+            <>
+              {storyImages[0] && (
+                <img className="article-cover" src={storyImages[0]} alt={`${article.title} — image 1`} />
+              )}
+              <div className="article-body">
+                {paragraphs.map((paragraph, index) => {
+                  const imageAfter = inlineImages.filter((_, imageIndex) =>
+                    Math.floor(((imageIndex + 1) * paragraphs.length) / (inlineImages.length + 1)) === index + 1
+                  )
+                  return (
+                    <div className="article-story-section" key={index}>
+                      <p>{paragraph}</p>
+                      {imageAfter.map((imageUrl) => (
+                        <img
+                          className="article-inline-image"
+                          src={imageUrl}
+                          alt={`${article.title} — story image`}
+                          key={imageUrl}
+                        />
+                      ))}
+                    </div>
+                  )
+                })}
+                {inlineImages.slice(Math.floor((inlineImages.length * paragraphs.length) / (inlineImages.length + 1))).map((imageUrl) => (
+                  <img className="article-inline-image" src={imageUrl} alt={`${article.title} — story image`} key={imageUrl} />
+                ))}
+              </div>
+            </>
+          )
+        })()}
       </article>
 
       {related.length > 0 && (
