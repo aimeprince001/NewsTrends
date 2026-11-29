@@ -83,7 +83,9 @@ export default function Article() {
           </div>
         </header>
 
-        <img className="article-cover" src={article.image} alt={article.title} />
+        {(article.images?.length ? article.images : [article.image]).filter(Boolean).map((imageUrl, index) => (
+          <img className={index === 0 ? 'article-cover' : 'article-inline-image'} src={imageUrl} alt={`${article.title} — image ${index + 1}`} key={imageUrl} />
+        ))}
 
         <div className="article-body">
           {article.body.split('\n\n').map((p, i) => (
