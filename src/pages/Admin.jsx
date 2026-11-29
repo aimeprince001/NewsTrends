@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 
-const emptyArticle = { title: '', excerpt: '', content: '', image_url: '', image_urls: [], category_id: '', status: 'draft', is_featured: false }
+const emptyArticle = { title: '', excerpt: '', content: '', image_url: '', image_urls: [], youtube_url: '', category_id: '', status: 'draft', is_featured: false }
 
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
@@ -60,6 +60,7 @@ export default function Admin() {
       content: data.content || '',
       image_url: data.image_url || '',
       image_urls: Array.isArray(data.image_urls) && data.image_urls.length ? data.image_urls : (data.image_url ? [data.image_url] : []),
+      youtube_url: data.youtube_url || '',
       category_id: data.category_id || '',
       status: data.status || 'draft',
       is_featured: Boolean(data.is_featured),
@@ -127,6 +128,18 @@ export default function Admin() {
 
   const saveArticle = async (event) => {
     event.preventDefault()
+    const youtubeUrl = form.youtube_url.trim()
+    if (youtubeUrl) {
+      try {
+        const parsed = new URL(youtubeUrl)
+        const validHost = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtube-nocookie.com'].includes(parsed.hostname)
+        const hasVideoId = parsed.hostname.includes('youtu.be') ? parsed.pathname.length > 1 : Boolean(parsed.searchParams.get('v') || parsed.pathname.match(/^\/(embed|shorts)\/[^/]+/))
+        if (!['https:', 'http:'].includes(parsed.protocol) || !validHost || !hasVideoId) throw new Error('')
+      } catch {
+        setError('Enter a valid YouTube video link (youtube.com/watch?v=… or youtu.be/…).')
+        return
+      }
+    }
     setBusy(true)
     setError('')
     setMessage('')
@@ -138,6 +151,7 @@ export default function Admin() {
       content: form.content.trim(),
       image_url: form.image_url.trim(),
       image_urls: [...new Set([...(form.image_urls || []), form.image_url.trim()].filter(Boolean))],
+      youtube_url: youtubeUrl || null,
       category_id: form.category_id || null,
       status: form.status,
       is_featured: form.is_featured,
@@ -250,6 +264,7 @@ export default function Admin() {
               <label>Headline<input required maxLength={180} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Enter a clear headline" /></label>
               <label>Short summary<textarea required rows="3" value={form.excerpt} onChange={(e) => setForm({ ...form, excerpt: e.target.value })} placeholder="A short introduction for the news card" /></label>
               <label>Article content<textarea required rows="9" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder="Write the full story here" /></label>
+              <label>YouTube video link (optional)<input type="url" value={form.youtube_url || ''} onChange={(e) => setForm({ ...form, youtube_url: e.target.value })} placeholder="https://www.youtube.com/watch?v=..." /><small>Paste a YouTube video related to this story. It will appear in the article for readers.</small></label>
               <label className="admin-image-upload">
                 Upload article images from your computer
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={uploadArticleImages} disabled={uploadingImage} />
