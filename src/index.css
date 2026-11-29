@@ -2487,9 +2487,9 @@ button {
   transition: transform .25s ease, filter .25s ease;
 }
 .newhub-footer-logo:hover { transform: translateY(-3px); filter: drop-shadow(0 0 12px rgba(225,29,72,.45)); }
-.newhub-logo-icon { display: inline-flex; width: 46px; height: 46px; color: #e11d48; transition: transform .25s ease; }
-.newhub-footer-logo:hover .newhub-logo-icon { transform: rotate(-5deg) scale(1.04); }
-.newhub-logo-icon svg { width: 100%; height: 100%; }
+.newhub-logo-icon { display: inline-flex; flex: 0 0 52px; width: 52px; height: 52px; border-radius: 14px; overflow: hidden; transition: transform .25s ease, filter .25s ease; }
+.newhub-footer-logo:hover .newhub-logo-icon { transform: rotate(-4deg) scale(1.04); filter: drop-shadow(0 0 12px rgba(225,29,72,.35)); }
+.newhub-logo-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .newhub-logo-word { font-size: 1.75rem; font-weight: 800; letter-spacing: -.055em; }
 .newhub-logo-word b { color: #e11d48; font-weight: 800; }
 .newhub-footer-brand p {
