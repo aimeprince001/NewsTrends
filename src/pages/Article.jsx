@@ -111,7 +111,7 @@ export default function Article() {
                     </div>
                   )
                 })}
-                {inlineImages.slice(Math.floor((inlineImages.length * paragraphs.length) / (inlineImages.length + 1))).map((imageUrl) => (
+                {paragraphs.length === 0 && inlineImages.map((imageUrl) => (
                   <img className="article-inline-image" src={imageUrl} alt={`${article.title} — story image`} key={imageUrl} />
                 ))}
               </div>
