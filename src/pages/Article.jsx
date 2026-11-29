@@ -53,6 +53,7 @@ export default function Article() {
 
   const saved = has(article.id)
   const youtubeEmbedUrl = getYouTubeEmbedUrl(article.youtubeUrl)
+  const youtubeWatchUrl = youtubeEmbedUrl ? `https://www.youtube.com/watch?v=${youtubeEmbedUrl.split('/embed/')[1]}` : ''
   const related = articles.filter((a) => a.category === article.category && a.id !== article.id).slice(0, 3)
 
   return (
@@ -155,6 +156,10 @@ export default function Article() {
                 allowFullScreen
               />
             </div>
+            <a className="article-video-fallback" href={youtubeWatchUrl} target="_blank" rel="noopener noreferrer">
+              <span>Having trouble playing the video?</span>
+              <strong>Watch directly on YouTube ↗</strong>
+            </a>
           </section>
         )}
       </article>
