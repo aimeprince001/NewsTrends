@@ -7,6 +7,22 @@ import { useHistory } from '../context/HistoryContext'
 import { useLang } from '../context/LanguageContext'
 import NewsCard from '../components/NewsCard'
 
+const getYouTubeEmbedUrl = (value) => {
+  if (!value) return ''
+  try {
+    const url = new URL(value)
+    const host = url.hostname.replace(/^www\./, '')
+    let videoId = ''
+    if (host === 'youtu.be') videoId = url.pathname.split('/').filter(Boolean)[0] || ''
+    else if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) {
+      videoId = url.searchParams.get('v') || url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] || ''
+    }
+    return /^[a-zA-Z0-9_-]{11}$/.test(videoId) ? `https://www.youtube-nocookie.com/embed/${videoId}` : ''
+  } catch {
+    return ''
+  }
+}
+
 export default function Article() {
   const { id } = useParams()
   const { lang, t } = useLang()
@@ -33,6 +49,7 @@ export default function Article() {
   }
 
   const saved = has(article.id)
+  const youtubeEmbedUrl = getYouTubeEmbedUrl(article.youtubeUrl)
   const related = articles.filter((a) => a.category === article.category && a.id !== article.id).slice(0, 3)
 
   return (
@@ -118,6 +135,25 @@ export default function Article() {
             </>
           )
         })()}
+        {youtubeEmbedUrl && (
+          <section className="article-video-section" aria-label="Related video">
+            <div className="article-video-heading">
+              <span className="article-video-kicker">WATCH THE VIDEO</span>
+              <h2>Related video</h2>
+              <p>Watch this video for more context on the story.</p>
+            </div>
+            <div className="article-video-frame">
+              <iframe
+                src={youtubeEmbedUrl}
+                title={`YouTube video related to ${article.title}`}
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+          </section>
+        )}
       </article>
 
       {related.length > 0 && (
